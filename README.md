@@ -1,73 +1,108 @@
 # PatriSapiranga
 
-This template should help get you started developing with Vue 3 in Vite.
+PatriSapiranga is a patrimonial control app for managing setores and bens. The frontend is Vue 3 + Vite. The backend is a Go REST API with SQLite.
 
-## Recommended IDE Setup
+## Requirements
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- Node.js `^20.19.0` or `>=22.12.0`
+- npm
+- Go `1.26+`
 
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+## Install
 
 ```sh
 npm install
+
+cd server
+go mod download
+cd ..
 ```
 
-### Compile and Hot-Reload for Development
+## Run Locally
+
+Start the Go API in one terminal:
+
+```sh
+cd server
+PATRI_DB_PATH=./data/patrisapiranga.db PATRI_ADMIN_PASSWORD=admin go run .
+```
+
+Start the Vue frontend in another terminal:
 
 ```sh
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+Open the Vite URL shown in the terminal. The frontend proxies `/api` to `http://localhost:8080`.
+
+Default local login:
+
+```txt
+Senha: admin
+```
+
+Set `PATRI_ADMIN_PASSWORD` before any real/internal use. Do not rely on the fallback password.
+
+## Backend Configuration
+
+Environment variables:
+
+```txt
+PATRI_DB_PATH              SQLite database path. Default: ./data/patrisapiranga.db
+PATRI_ADMIN_PASSWORD       Admin login password. Default: admin
+PATRI_ADDR                 API bind address. Default: :8080
+```
+
+For a future home-server deployment, use a server-managed database path, for example:
 
 ```sh
+PATRI_DB_PATH=/var/lib/patrisapiranga/patrisapiranga.db PATRI_ADMIN_PASSWORD='change-me' ./server
+```
+
+## Data Model
+
+The backend currently manages:
+
+- `departments`: setores with UUID text IDs, unique code, name, and manager.
+- `assets`: bens with UUID text IDs, unique required patrimony code, description, condition, and `department_id`.
+
+Department deletion is blocked when assets still reference the department.
+
+## Useful Commands
+
+Frontend:
+
+```sh
+npm run format
+npm run test:unit -- --run
 npm run build
-```
-
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-npm run test:unit
-```
-
-### Run End-to-End Tests with [Playwright](https://playwright.dev)
-
-```sh
-# Install browsers for the first run
-npx playwright install
-
-# When testing on CI, must build the project first
-npm run build
-
-# Runs the end-to-end tests
-npm run test:e2e
-# Runs the tests only on Chromium
-npm run test:e2e -- --project=chromium
-# Runs the tests of a specific file
-npm run test:e2e -- tests/example.spec.ts
-# Runs the tests in debug mode
-npm run test:e2e -- --debug
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
 npm run lint
 ```
+
+Backend:
+
+```sh
+cd server
+gofmt -w main.go main_test.go
+go test ./...
+```
+
+Full local verification used for this project:
+
+```sh
+npm run format
+npm run test:unit -- --run
+npm run build
+git diff --check
+
+cd server
+gofmt -w main.go main_test.go
+go test ./...
+```
+
+## Notes
+
+- The app no longer uses `localStorage` for setores or bens.
+- The backend confirms create/edit/delete operations before the UI updates.
+- CSV import/export is intentionally not implemented yet.
+- Inventory sessions are planned next, after the backend foundation.
